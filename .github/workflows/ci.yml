@@ -1,0 +1,20 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: node --check gaoxiaobang-helper.user.js
+      - name: Core logic tests
+        run: node tests/core.test.mjs
+      - name: Load smoke test
+        run: node tests/load.test.mjs

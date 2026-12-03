@@ -1,0 +1,19 @@
+{
+  "name": "gaoxiaobang-helper",
+  "version": "1.0.7",
+  "private": true,
+  "description": "Tampermonkey userscript for Gaoxiaobang online courses (video/courseware/quiz/discussion automation). For educational use only.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shiliang-vector/gaoxiaobang-helper.git"
+  },
+  "homepage": "https://github.com/Shiliang-vector/gaoxiaobang-helper#readme",
+  "scripts": {
+    "check": "node --check gaoxiaobang-helper.user.js",
+    "test": "node tests/core.test.mjs && node tests/load.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

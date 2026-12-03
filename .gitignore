@@ -1,0 +1,31 @@
+# 本地调研/参考脚本，不发布
+research/
+
+# 测试生成的临时页面/截图
+tests/ui-mock.html
+tests/ui-mock.png
+tests/ui-mock-panel.png
+
+# 依赖与日志
+node_modules/
+*.log
+npm-debug.log*
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.local
+
+# 敏感配置
+.env
+.env.*
+*.key
+*.pem
+
+# 安装包/构建产物
+dist/
+*.zip
+*.crx
+*.xpi
