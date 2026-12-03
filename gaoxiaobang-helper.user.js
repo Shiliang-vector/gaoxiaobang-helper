@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         高校邦全能助手 · 视频+课件+测验+讨论AI
 // @namespace    https://github.com/Shiliang-vector/gaoxiaobang-helper
-// @version      1.0.9
+// @version      1.1.0
 // @description  一键完成高校邦视频/页面/课件/PPT进度；自动获取测验答案并逐套作答（可选自动/手动提交）；讨论题接入通用大模型 API。仅供学习交流。
 // @author       Shiliang-vector
 // @icon         https://i.imgs.ovh/2026/12/03/266e66b5742a1953f28118ad1ab24e47.png
@@ -53,7 +53,7 @@
     /* ========================================================================
      * 0. 基础常量与工具
      * ===================================================================== */
-    const VERSION = '1.0.9';
+    const VERSION = '1.1.0';
     const TAG = '[高校邦助手]';
     const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
 
@@ -67,6 +67,7 @@
         autoQuiz: true,            // 自动处理测验
         autoTopic: true,           // 自动处理讨论
         videoQuiz: true,           // 视频内随堂弹题自动作答
+        skipEmptyPhases: true,     // 没有测验/讨论等空阶段时自动跳过
         // 提交策略
         autoSubmitQuiz: true,      // 测验填完后自动交卷
         autoSubmitTopic: true,     // 讨论填完后自动发布
@@ -842,6 +843,7 @@
             checkHtml('gxb-c-videoquiz', '视频弹题自动答', cfg.videoQuiz) +
             checkHtml('gxb-c-aifallback', '答案页失败时用AI兜底', cfg.aiQuizFallback) +
             checkHtml('gxb-c-submitblanks', '有填空题仍自动交卷', cfg.submitWithBlanks) +
+            checkHtml('gxb-c-skipempty', '空阶段自动跳过（无测验/讨论）', cfg.skipEmptyPhases) +
             '</div>' +
             '<div style="font-size:12px;color:#8a5a00;background:#fff8e6;border:1px solid #ffe3a8;border-radius:8px;padding:8px 10px;margin-top:8px">' +
             '⚠️ 测验自动交卷不可撤销：每套测验通常只有 1~3 次机会。脚本只在所有题都成功点选后才自动交卷，' +
@@ -871,6 +873,7 @@
             cfg.videoQuiz = qv('#gxb-c-videoquiz').checked;
             cfg.aiQuizFallback = qv('#gxb-c-aifallback').checked;
             cfg.submitWithBlanks = qv('#gxb-c-submitblanks').checked;
+            cfg.skipEmptyPhases = qv('#gxb-c-skipempty').checked;
             saveCfg(cfg);
             close();
             toast('✅ 设置已保存');
@@ -2431,17 +2434,26 @@
         if (!runAlive(st)) return;
         setStatus('🔎 正在读取测验列表…');
 
-        const domItemCount = $$('.quiz-item').length;
-        const quizLinkCount = $$('a[href]').filter(function (a) {
+        let domItemCount = $$('.quiz-item').length;
+        let quizLinkCount = $$('a[href]').filter(function (a) {
             return /\/(quiz|exam|assignment)\/\d+/i.test(a.href || '');
         }).length;
+        let startButtons = findQuizStartCandidates();
+        // 完全没有任何测验元素时，多半是这门课没有测验；等待 8 秒足够，
+        // 有元素但还在渲染时再等满 12 秒。
+        const maxTries = (domItemCount === 0 && quizLinkCount === 0 && startButtons.length === 0) ? 16 : 24;
         let found = [];
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < maxTries; i++) {
             found = discoverQuizzes();
             if (found.length) break;
             await sleep(500);
         }
-        const startButtons = findQuizStartCandidates();
+        // 页面可能是慢渲染，等完后再统计一次
+        domItemCount = $$('.quiz-item').length;
+        quizLinkCount = $$('a[href]').filter(function (a) {
+            return /\/(quiz|exam|assignment)\/\d+/i.test(a.href || '');
+        }).length;
+        startButtons = findQuizStartCandidates();
         logLine('测验页诊断：' + location.href + ' | .quiz-item=' + domItemCount +
             ' | 测验链接=' + quizLinkCount + ' | 答题按钮=' + startButtons.length +
             ' | 已发现=' + found.length + ' | 课程页队列=' + (st.quizQueue ? st.quizQueue.length : 0));
@@ -2544,7 +2556,16 @@
             }
         }
 
-        // 这里不再静默跳去讨论，而是把控制权交给用户，避免“测验被跳过”
+        // 没有测验的课程：默认自动跳过，不再停在测验页等用户点按钮
+        if (cfg.skipEmptyPhases) {
+            logLine('未发现任何可开始的测验，自动跳过测验阶段');
+            setStatus('ℹ️ 本课程没有测验，自动进入讨论');
+            toast('本课程没有测验，已自动跳过');
+            startTopicsPhase();
+            return;
+        }
+
+        // 关闭「空阶段自动跳过」时，才把控制权交给用户
         setStatus('⚠️ 没识别到测验列表/链接，已暂停', 'warn');
         showActionBar('没在当前页识别到测验列表。可能测验入口在别的标签页，或页面结构变了。', [
             { label: '重试识别', onClick: function () { handleQuizListPage(); } },
@@ -2901,7 +2922,17 @@
         const st = activeState();
         if (!st) return;
         if (!runAlive(st)) { setStatus('任务已停止，不再处理讨论', 'warn'); return; }
-        if (!cfg.autoTopic || !st.topicQueue.length) { finishAll('处理完成'); return; }
+        if (!cfg.autoTopic) {
+            logLine('讨论阶段已按设置跳过');
+            finishAll('全部任务完成');
+            return;
+        }
+        if (!st.topicQueue.length) {
+            logLine('本课程没有讨论任务，自动跳过');
+            setStatus('ℹ️ 本课程没有讨论任务，全部完成');
+            finishAll('全部任务完成');
+            return;
+        }
         st.phase = 'topics';
         st.topicCursor = Number(st.topicCursor) || 0;
         for (let guard = 0; guard < 500; guard++) {
@@ -3162,6 +3193,11 @@
                 location.href = st.quizQueue[0].url;
                 return;
             }
+            if (cfg.skipEmptyPhases) {
+                logLine('连续打开测验列表失败，按设置自动跳过测验');
+                startTopicsPhase();
+                return;
+            }
             setStatus('⚠️ 连续两次打开测验列表失败，已暂停等待处理', 'warn');
             showActionBar('连续打开测验列表失败，没识别到测验。可以重试，或跳过测验继续讨论。', [
                 { label: '重试打开列表', onClick: function () { st.navAttempts.quizList = 0; saveState(st); location.href = st.quizListUrl || (originOf() + '/class/' + st.classId + '/quiz'); } },
@@ -3374,6 +3410,12 @@
                         st.quizCursor = 0;
                         saveState(st);
                         location.href = st.quizQueue[0].url;
+                        return;
+                    }
+                    if (cfg.skipEmptyPhases) {
+                        logLine('测验列表反复打不开，自动跳过测验阶段');
+                        setStatus('ℹ️ 未发现可用的测验，自动进入讨论');
+                        startTopicsPhase();
                         return;
                     }
                     setStatus('⚠️ 测验列表反复打不开，已暂停等待处理', 'warn');
