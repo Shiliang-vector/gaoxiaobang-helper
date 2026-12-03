@@ -1,6 +1,6 @@
 {
   "name": "gaoxiaobang-helper",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "Tampermonkey userscript for Gaoxiaobang online courses (video/courseware/quiz/discussion automation). For educational use only.",
   "license": "MIT",
