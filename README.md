@@ -1,7 +1,7 @@
 # 高校邦全能助手
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.9-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 
 **仓库：<https://github.com/Shiliang-vector/gaoxiaobang-helper>**
 
@@ -58,6 +58,7 @@
 | 温度 | 讨论生成建议 0.7；越低越保守 |
 | 讨论字数 | 默认 450 字，按课程要求改 |
 | 讨论额外要求 | 可留空；例如「结合本课程内容」 |
+| 空阶段自动跳过 | 没有测验/讨论时自动继续下一步；默认开启，关闭后失败会停下来等手动选择 |
 
 常用接口示例：
 
@@ -112,6 +113,8 @@
    - 写入 UEditor；
    - **自动发布**（默认）或留给你手动发布；
 8. 全部完成后面板提示，任务记录保留。
+
+> 没有测验、没有讨论，或测验列表打不开时，默认会**自动跳过该阶段**继续下一步（可在设置里关闭「空阶段自动跳过」）。
 
 所有进度、队列都按课程 `classId` 存在 Tampermonkey 存储里，**刷新/跳页/关标签页后重新打开课程会自动续跑**。超过 8 小时的旧任务不会自动续跑，避免隔天打开课程被突然操作。
 
