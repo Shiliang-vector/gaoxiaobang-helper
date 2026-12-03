@@ -1,7 +1,7 @@
 # 高校邦全能助手
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.8-blue)
+![Version](https://img.shields.io/badge/version-1.0.9-blue)
 
 **仓库：<https://github.com/Shiliang-vector/gaoxiaobang-helper>**
 

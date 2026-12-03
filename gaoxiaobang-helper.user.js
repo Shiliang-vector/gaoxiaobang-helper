@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         高校邦全能助手 · 视频+课件+测验+讨论AI
 // @namespace    https://github.com/Shiliang-vector/gaoxiaobang-helper
-// @version      1.0.8
+// @version      1.0.9
 // @description  一键完成高校邦视频/页面/课件/PPT进度；自动获取测验答案并逐套作答（可选自动/手动提交）；讨论题接入通用大模型 API。仅供学习交流。
 // @author       Shiliang-vector
-// @icon         https://imooc.gaoxiaobang.com/image/imooc/imooc-logo.png
+// @icon         https://i.imgs.ovh/2026/12/03/266e66b5742a1953f28118ad1ab24e47.png
 // @license      MIT
 // @homepageURL  https://github.com/Shiliang-vector/gaoxiaobang-helper
 // @supportURL   https://github.com/Shiliang-vector/gaoxiaobang-helper/issues
@@ -53,7 +53,7 @@
     /* ========================================================================
      * 0. 基础常量与工具
      * ===================================================================== */
-    const VERSION = '1.0.8';
+    const VERSION = '1.0.9';
     const TAG = '[高校邦助手]';
     const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
 
